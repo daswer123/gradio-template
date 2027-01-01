@@ -1,26 +1,35 @@
-import gradio as gr
-from layouts.layout_manager import LayoutManager
-from layouts.custom.studio_layout import StudioLayout
-from core.shared_state import SharedState, TestSharedState
+"""Entry point for the Gradio 6 modular template."""
 
-def create_app():
-    # Создаем менеджер layouts
-    layout_manager = LayoutManager()
-    
-    # Вариант 1: Использование стандартного SharedState
-    layout_manager.register_layout('studio_layout', StudioLayout, SharedState)
-    
-    # Вариант 2: Использование кастомного SharedState
-    # layout_manager.register_layout('studio_layout_custom', StudioLayout, TestSharedState)
-    
-    
-    # Создаем основной интерфейс с табами
-    with gr.Blocks() as demo:
-        with gr.Tab("Studio (Standard)"):
-            layout_manager.render_layout('studio_layout')
-            
-    return demo
+from __future__ import annotations
+
+from pathlib import Path
+
+import gradio as gr
+
+from core import ModularApp, SettingsStore
+from pages import SettingsPage, StudioPage
+
+CUSTOM_CSS = """
+.gradio-container {
+    max-width: 1280px !important;
+}
+"""
+
+
+def create_app(db_path: str | Path = "data/settings.db") -> ModularApp:
+    """Assemble the multi-page ModularApp with isolated settings storage."""
+    store = SettingsStore(db_path)
+    return ModularApp(
+        title="Gradio 6 Modular Template",
+        pages=[
+            StudioPage(settings=store),
+            SettingsPage(settings=store),
+        ],
+        settings=store,
+        theme=gr.themes.Soft(),
+        css=CUSTOM_CSS,
+    )
+
 
 if __name__ == "__main__":
-    app = create_app()
-    app.launch()
+    create_app().launch()
